@@ -7,6 +7,9 @@
 main {
   display: grid;
   grid-template-rows: 1fr 210px;
+  // colonna esplicita: senza, la griglia si allargava al contenuto (es. altimetria) e sul telefono
+  // la pagina diventava più larga dello schermo, con tutto "enorme" dopo aver chiuso il pannello livelli
+  grid-template-columns: minmax(0, 1fr);
   min-width: 0;
   min-height: 0;
 }

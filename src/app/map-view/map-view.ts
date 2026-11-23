@@ -273,6 +273,8 @@ export class MapView implements OnDestroy {
   private meMarker?: Marker;
   private readonly gpsBusy = computed(() => this.recorder.state() !== 'idle' || this.nav.active());
   /** Punto toccato con il GPS attivo: se ne misurano distanza e dislivello dalla posizione attuale. */
+  /** Misura attiva (pulsante "📏 Misura"): solo allora un tocco sceglie il punto. */
+  protected readonly measuring = signal(false);
   protected readonly measureTarget = signal<GeoLngLat | null>(null);
   protected readonly measure = signal<MeasureInfo | null>(null);
   protected readonly formatDuration = formatDuration;
@@ -400,7 +402,7 @@ export class MapView implements OnDestroy {
 
     // misura: si chiude da sola quando il GPS non è più in uso
     effect(() => {
-      if (!this.gpsBusy()) this.measureTarget.set(null);
+      if (!this.gpsBusy()) this.stopMeasure();
     });
 
     effect(() => {
@@ -611,8 +613,8 @@ export class MapView implements OnDestroy {
       // un clic sulla linea del percorso non aggiunge tappe in fondo: la linea si trascina
       const onRoute = map.queryRenderedFeatures(e.point, { layers: ['route-hit'] }).length > 0;
 
-      // con il GPS attivo un tocco non aggiunge tappe: misura distanza e dislivello da dove sei a quel punto
-      if (this.gpsBusy()) {
+      // misura attiva: il tocco sceglie il punto (distanza e dislivello da dove sei)
+      if (this.measuring()) {
         this.measureTarget.set({ lon: e.lngLat.lng, lat: e.lngLat.lat });
         return;
       }
@@ -634,7 +636,8 @@ export class MapView implements OnDestroy {
         map.setFilter('sat-highlight', ['==', ['get', 'numero'], '']);
       }
 
-      if (this.store.mode() === 'track' || onRoute) return;
+      // con il GPS attivo (registrazione o navigazione) un tocco non aggiunge tappe: cambierebbe il percorso seguito
+      if (this.store.mode() === 'track' || onRoute || this.gpsBusy()) return;
       this.store.addWaypoint({ lon: e.lngLat.lng, lat: e.lngLat.lat });
     });
 
@@ -819,6 +822,17 @@ export class MapView implements OnDestroy {
    * Distanza e dislivello dalla posizione al punto scelto; se entrambi stanno sul percorso caricato,
    * anche distanza, salita, discesa e tempo lungo il percorso (in avanti o all'indietro).
    */
+  /** Pulsante "📏 Misura": accende o spegne la misura (spegnendola sparisce anche il punto). */
+  protected toggleMeasure(): void {
+    if (this.measuring()) this.stopMeasure();
+    else this.measuring.set(true);
+  }
+
+  protected stopMeasure(): void {
+    this.measuring.set(false);
+    this.measureTarget.set(null);
+  }
+
   private async computeMeasure(fix: GeoLngLat, target: GeoLngLat, track: TrackPoint[]): Promise<void> {
     const token = ++this.measureToken;
     let along: MeasureInfo['along'] = null;

@@ -187,3 +187,11 @@ button.link {
   line-height: 1;
   pointer-events: none;
 }
+
+// niente doppio tocco per ingrandire la pagina sui controlli (checkbox, pulsanti): restano solo tocco e scorrimento
+button,
+label,
+input,
+select {
+  touch-action: manipulation;
+}

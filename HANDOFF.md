@@ -3,7 +3,7 @@
 Documento per riprendere il lavoro da zero (nuovo account, nuovo assistente, nuovo PC).
 **Va aggiornato alla fine di ogni blocco di lavoro**: sezioni "Stato", "Prossimi passi" e "Registro".
 
-Ultimo aggiornamento: **2026-11-16** — modalità semplificata e "📍 Posizione" (vedi Registro).
+Ultimo aggiornamento: **2026-11-23** — pulsante "📏 Misura", discesa in registrazione, pagina "enorme" sul telefono (vedi Registro).
 
 ---
 
@@ -113,17 +113,19 @@ Struttura (`src/app/`):
 ## 5. Funzionalità attuali (stato al 2026-10-30)
 
 - **GPS** (webapp e app): barra in basso sulla mappa.
-  - **Registra**: tempo, km, salita in tempo reale; linea blu sulla mappa; Pausa/Riprendi; **Salva** → in "I miei percorsi"
+  - **Registra**: tempo, km, salita e discesa in tempo reale; linea blu sulla mappa; Pausa/Riprendi; **Salva** → in "I miei percorsi"
     come "Registrazione <data>" (origine "Registrata col GPS"), quote sostituite dal modello del terreno; ✕ per scartare.
     Se l'app/pagina si chiude, la registrazione ricompare **in pausa**.
     Durante la registrazione le **tappe sono bloccate** (niente aggiunte/modifiche: mappa, ricerca, trascinamenti, riordino).
-  - **Misura verso un punto** (con GPS attivo, registrazione o navigazione): un tocco sulla mappa non aggiunge tappe ma
-    mostra segnaposto, linea tratteggiata e riquadro con **distanza in linea d'aria** e **dislivello** (quote dal modello
+  - **📏 Misura verso un punto** (con GPS attivo, registrazione o navigazione): si accende col pulsante "📏 Misura";
+    allora un tocco sulla mappa mostra segnaposto, linea tratteggiata e riquadro con **distanza in linea d'aria** e **dislivello** (quote dal modello
     del terreno); se posizione e punto sono sul percorso caricato (entro 80 m), anche km/↗/↘/tempo **lungo il percorso**
-    (avanti o indietro). Si aggiorna camminando; ✕ per chiudere (lo scarto della registrazione usa 🗑, per non confonderli).
+    (avanti o indietro). Si aggiorna camminando; un altro tocco cambia punto, ✕ o di nuovo "📏 Misura" la spengono
+    (prima ogni tocco spostava il punto e non si poteva chiudere davvero). Con il GPS attivo e la misura spenta un tocco
+    non fa nulla (niente tappe: cambierebbero il percorso seguito). Lo scarto della registrazione usa 🗑.
   - **🥾 Modalità semplificata** (webapp e app): pulsante "🥾 Semplice" sulla mappa, "✕ Completa" per uscire, ricordata
     alla riapertura. Solo mappa a tutto schermo + barra GPS con **pulsanti grandi su 2 colonne** (Registra/Pausa, Salva,
-    Torna all'auto, Naviga, Posizione) e numeri grandi; niente pannello, altimetria, livelli. Il cestino non c'è (si scarta
+    Torna all'auto, Naviga, Posizione, Misura) e numeri grandi; niente pannello, altimetria, livelli. Il cestino non c'è (si scarta
     dalla modalità completa: coi guanti è facile sbagliare).
   - **📍 Posizione** (webapp e app): coordinate fresche in grande (decimali e gradi/primi/secondi), precisione, quota,
     ora; **Condividi** (menu di Android: WhatsApp, SMS…; nel browser condivisione di sistema o appunti), **Copia**, Aggiorna.
@@ -142,7 +144,10 @@ Struttura (`src/app/`):
   Verificata su **Pixel 8a**: mappa, SAT, percorso, cassetto, altimetria, livelli in griglia, **"la mia posizione"**
   (confermata dall'utente) e **pressione prolungata sulla linea** (provata con gesto touch reale via DevTools).
 - Telefono: livelli in griglia a due colonne; sulla mappa disattivati selezione del testo e menu contestuale di sistema
-  (bloccavano la pressione prolungata nella WebView).
+  (bloccavano la pressione prolungata nella WebView). La colonna di `main` è `minmax(0, 1fr)`: prima la griglia si
+  allargava al contenuto (626 px su uno schermo da 411) e dopo aver usato il pannello livelli tutto sembrava "enorme"
+  (segnalato dall'utente il 2026-11-16, verificato sul Pixel). Bloccato anche lo zoom della pagina intera
+  (`user-scalable=no`, `touch-action: manipulation` sui controlli): la mappa ha il suo zoom.
 
 - **Telefono** (schermi ≤ 800 px): mappa a tutto schermo, pannello come **cassetto dal basso** (chiuso con riepilogo / metà / quasi pieno, tocco o scorrimento sulla maniglia), livelli dietro il pulsante "☰ Livelli", crediti compatti dietro la "i".
 - **Tocco** (dispositivi senza mouse, `hover: none`): tocco su un sentiero SAT → scheda con "+ Tappa qui"; con il layer valanghe acceso il tocco aggiorna il riquadro della microzona; sulla linea del percorso **tieni premuto ~0,4 s e trascina** per inserire una tappa (uno scorrimento normale sposta la mappa).
@@ -271,6 +276,7 @@ node scripts/build-sat.mjs data/sat-raw/sentieri_tratte.kml
 | 2026-10-29 | `024f8b3` | App rinominata da Crinalia a **VertiPlan**; repo pubblicato su github.com/teomobile/VertiPlan |
 | 2026-10-29 | `7b88148` | App Android con Capacitor 8.6 (JDK 21), provata su Pixel 8a; altimetria leggibile e livelli in griglia su telefono; pressione prolungata funzionante nella WebView |
 | 2026-10-30 | `003ceb0` | Handoff: webapp e app allineate nel limite del possibile; WMS della Provincia |
+| 2026-11-23 | (questo commit) | Telefono: pagina più larga dello schermo dopo il pannello livelli (colonna della griglia), zoom della pagina bloccato; pulsante "📏 Misura" attiva/disattiva; ↘ discesa nella registrazione |
 | 2026-11-16 | `4a6dacb` | Modalità semplificata (pulsanti grandi) e "📍 Posizione" con condivisione |
 | 2026-11-16 | `498f247` | "Torna alla macchina": parcheggio, ritorno sui sentieri / sulla traccia / in linea retta con navigazione |
 | 2026-11-16 | `a7fb373` | GPS: corretta la riga dritta dopo lo schermo spento (posizioni consegnate una per una), tappe bloccate durante la registrazione, misura di distanza e dislivello verso un punto toccato |

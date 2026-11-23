@@ -122,7 +122,8 @@
     <div class="row">
       <span class="dot" [class.paused]="recorder.state() === 'paused'"></span>
       <span class="big">{{ clock(recorder.elapsedMs()) }}</span>
-      <span>{{ km(recorder.stats().distanceKm) }} · ↗ {{ recorder.stats().ascent.toFixed(0) }} m</span>
+      <span>{{ km(recorder.stats().distanceKm) }}</span>
+      <span>↗ {{ recorder.stats().ascent.toFixed(0) }} m · ↘ {{ recorder.stats().descent.toFixed(0) }} m</span>
     </div>
     @if (recorder.state() === 'recording' && !location.background) {
       <div class="muted">Tieni lo schermo acceso: nel browser il GPS si ferma a schermo spento.</div>
@@ -166,6 +167,12 @@
   <button type="button" (click)="position() ? closePosition() : showPosition()" [class.active]="!!position()" title="Coordinate da dettare o condividere">
     📍 Posizione
   </button>
+
+  @if (busy()) {
+    <button type="button" [class.active]="measuring()" (click)="measureToggle.emit()" title="Distanza e dislivello da qui a un punto della mappa">
+      📏 Misura
+    </button>
+  }
 
   @if (busy() && !following()) {
     <button type="button" (click)="recenter.emit()" title="Torna a seguire la posizione">⌖ Segui</button>

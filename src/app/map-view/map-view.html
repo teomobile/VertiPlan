@@ -139,12 +139,26 @@
   <button type="button" class="fit" (click)="fitTrack()" title="Inquadra il percorso">⤢</button>
 }
 
-<app-gps-bar class="gps" [following]="follow()" (recenter)="follow.set(true)">
+<app-gps-bar
+  class="gps"
+  [following]="follow()"
+  (recenter)="follow.set(true)"
+  [measuring]="measuring()"
+  (measureToggle)="toggleMeasure()"
+>
+  @if (measuring() && !measureTarget()) {
+    <div class="measure">
+      <header>
+        <strong>📏 Tocca la mappa sul punto da misurare</strong>
+        <button type="button" (click)="stopMeasure()" title="Chiudi la misura">✕</button>
+      </header>
+    </div>
+  }
   @if (measure(); as m) {
     <div class="measure">
       <header>
-        <strong>Punto selezionato</strong>
-        <button type="button" (click)="measureTarget.set(null)" title="Chiudi">✕</button>
+        <strong>Punto selezionato <span class="muted">(tocca altrove per cambiarlo)</span></strong>
+        <button type="button" (click)="stopMeasure()" title="Chiudi la misura">✕</button>
       </header>
       @if (m.waiting) {
         <span class="muted">In attesa del GPS…</span>

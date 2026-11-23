@@ -75,6 +75,9 @@ export class GpsBar {
   /** false se l'utente ha spostato la mappa: compare "Segui" per tornare a seguire la posizione. */
   readonly following = input(true);
   readonly recenter = output<void>();
+  /** Misura verso un punto attiva (la gestisce la mappa). */
+  readonly measuring = input(false);
+  readonly measureToggle = output<void>();
 
   protected readonly busy = computed(() => this.recorder.state() !== 'idle' || this.nav.active());
   protected readonly confirmDiscard = signal(false);
