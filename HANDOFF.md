@@ -300,7 +300,7 @@ node scripts/build-sat.mjs data/sat-raw/sentieri_tratte.kml
 | 2026-10-29 | `024f8b3` | App rinominata da Crinalia a **VertiPlan**; repo pubblicato su github.com/teomobile/VertiPlan |
 | 2026-10-29 | `7b88148` | App Android con Capacitor 8.6 (JDK 21), provata su Pixel 8a; altimetria leggibile e livelli in griglia su telefono; pressione prolungata funzionante nella WebView |
 | 2026-10-30 | `003ceb0` | Handoff: webapp e app allineate nel limite del possibile; WMS della Provincia |
-| 2026-12-21 | (questo commit) | Confronto col Garmin: barometro nativo per il dislivello, quote del terreno lisciate su 150 m, tempo reale delle registrazioni, ripresa automatica dalla pausa, pausa sopra i 35 km/h con notifica |
+| 2026-12-21 | `f7674da` | Confronto col Garmin: barometro nativo per il dislivello, quote del terreno lisciate su 150 m, tempo reale delle registrazioni, ripresa automatica dalla pausa, pausa sopra i 35 km/h con notifica |
 | 2026-11-23 | `96a26f4` | Telefono: pagina più larga dello schermo dopo il pannello livelli (colonna della griglia), zoom della pagina bloccato; pulsante "📏 Misura" attiva/disattiva; ↘ discesa nella registrazione |
 | 2026-11-16 | `4a6dacb` | Modalità semplificata (pulsanti grandi) e "📍 Posizione" con condivisione |
 | 2026-11-16 | `498f247` | "Torna alla macchina": parcheggio, ritorno sui sentieri / sulla traccia / in linea retta con navigazione |
