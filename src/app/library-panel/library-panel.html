@@ -30,7 +30,12 @@
         <button type="button" class="open" (click)="open(item)" title="Apri sulla mappa">
           <span class="name">{{ item.name }}</span>
           <span class="meta">
-            {{ item.distanceKm.toFixed(1) }} km · ↗ {{ item.ascent.toFixed(0) }} m · {{ formatDuration(item.durationMin) }}
+            {{ item.distanceKm.toFixed(1) }} km · ↗ {{ item.ascent.toFixed(0) }} m ·
+            @if (item.recordedMin != null) {
+              <span title="Tempo reale registrato (pause escluse)">⏱ {{ formatDuration(item.recordedMin) }}</span>
+            } @else {
+              <span title="Tempo stimato (DIN 33466)">{{ formatDuration(item.durationMin) }}</span>
+            }
           </span>
           <small>{{ originLabels[item.origin] }} · {{ date(item.updatedAt) }}</small>
         </button>

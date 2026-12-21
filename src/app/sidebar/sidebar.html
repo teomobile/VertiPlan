@@ -61,7 +61,11 @@
 
 <section class="stats">
   <div><small>Distanza</small><b>{{ store.stats().distanceKm.toFixed(2) }} km</b></div>
-  <div><small>Tempo stimato</small><b>{{ formatDuration(store.stats().durationMin) }}</b></div>
+  @if (store.recordedMin() != null) {
+    <div title="Pause escluse"><small>Tempo reale</small><b>⏱ {{ formatDuration(store.recordedMin()!) }}</b></div>
+  } @else {
+    <div><small>Tempo stimato</small><b>{{ formatDuration(store.stats().durationMin) }}</b></div>
+  }
   <div><small>Salita</small><b>↗ {{ store.stats().ascent.toFixed(0) }} m</b></div>
   <div><small>Discesa</small><b>↘ {{ store.stats().descent.toFixed(0) }} m</b></div>
   <div><small>Quota min</small><b>{{ store.stats().minEle?.toFixed(0) ?? '–' }} m</b></div>

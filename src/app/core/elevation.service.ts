@@ -1,4 +1,5 @@
 import { Injectable } from '@angular/core';
+import { smoothElevations } from './geo';
 
 /**
  * Terrain Tiles (Mapzen, AWS Open Data): PNG in cui ogni pixel codifica una quota.
@@ -40,11 +41,21 @@ function worldPixel(lon: number, lat: number, z: number): [number, number] {
 export class ElevationService {
   private tiles = new Map<string, Promise<ImageData>>();
 
-  /** Completa la terza coordinata (quota) dove manca. */
+  /**
+   * Completa la terza coordinata (quota) dove manca. Se mancano tutte (percorso pianificato, traccia
+   * registrata senza barometro, GPX senza quote) le quote del modello del terreno vengono lisciate:
+   * vedi `smoothElevations`. Le quote già presenti (GPS, barometro) non si toccano.
+   */
   async fill(coords: number[][]): Promise<number[][]> {
     const missing = coords.some((c) => c.length < 3 || !Number.isFinite(c[2]));
     if (!missing || coords.length === 0) return coords;
+    const all = coords.every((c) => c.length < 3 || !Number.isFinite(c[2]));
+    const filled = await this.sampleAll(coords);
+    return all ? smoothElevations(filled) : filled;
+  }
 
+  /** Quota grezza del modello del terreno dove manca (interpolazione bilineare). */
+  private async sampleAll(coords: number[][]): Promise<number[][]> {
     const z = this.chooseZoom(coords);
     const pixels = coords.map((c) => worldPixel(c[0], c[1], z));
     const sample = await this.sampler(pixels, z);

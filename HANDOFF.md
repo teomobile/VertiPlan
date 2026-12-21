@@ -3,7 +3,7 @@
 Documento per riprendere il lavoro da zero (nuovo account, nuovo assistente, nuovo PC).
 **Va aggiornato alla fine di ogni blocco di lavoro**: sezioni "Stato", "Prossimi passi" e "Registro".
 
-Ultimo aggiornamento: **2026-11-23** — pulsante "📏 Misura", discesa in registrazione, pagina "enorme" sul telefono (vedi Registro).
+Ultimo aggiornamento: **2026-12-21** — confronto col Garmin: barometro, quote lisciate, tempo reale, ripresa automatica e pausa per velocità (vedi Registro).
 
 ---
 
@@ -97,7 +97,9 @@ Struttura (`src/app/`):
 | `core/avalanche.service.ts` | Bollettino Euregio CAAML v6 + microzone EAWS (stato condiviso, point-in-polygon) |
 | `core/route-analysis.service.ts` | Inclinazione del terreno e pericolo valanghe lungo il percorso |
 | `core/location.service.ts` | Posizione GPS condivisa (contatore di utilizzatori): browser `watchPosition` nella webapp, plugin `@capacitor-community/background-geolocation` nell'app. `fix` = ultima posizione (per la UI); `onFix()` = **ogni** posizione (per la registrazione, vedi §7) |
-| `core/recorder.service.ts` | Registrazione traccia: filtro precisione (≤35 m) e passo (≥5 m), stato salvato in `localStorage` (`vertiplan.recording.v1`) e ripreso in pausa dopo una chiusura |
+| `core/recorder.service.ts` | Registrazione traccia: filtro precisione (≤35 m) e passo (≥5 m), letture del barometro, ripresa automatica dalla pausa, pausa per velocità; stato salvato in `localStorage` (`vertiplan.recording.v1`) e ripreso in pausa dopo una chiusura |
+| `core/barometer.service.ts` | Barometro del telefono (solo app) e formula barometrica; plugin nativo nostro `android/app/src/main/java/it/teomobile/vertiplan/BarometerPlugin.java`, registrato in `MainActivity` |
+| `core/notify.service.ts` | Avvisi: notifica di Android (`@capacitor/local-notifications`) nell'app, del browser se permessa, più vibrazione |
 | `core/navigation.service.ts` | Navigazione lungo la traccia caricata: rimanente, avanzamento, fuori percorso (>50 m per 2 letture) |
 | `core/car.service.ts` | "Torna alla macchina": parcheggio salvato in `localStorage` (`vertiplan.car.v1`), ritorno sui sentieri / ripercorrendo la traccia / in linea retta, poi navigazione |
 | `core/ui-mode.service.ts` | Modalità semplificata (`localStorage` `vertiplan.simple.v1`) |
@@ -113,8 +115,15 @@ Struttura (`src/app/`):
 ## 5. Funzionalità attuali (stato al 2026-10-30)
 
 - **GPS** (webapp e app): barra in basso sulla mappa.
-  - **Registra**: tempo, km, salita e discesa in tempo reale; linea blu sulla mappa; Pausa/Riprendi; **Salva** → in "I miei percorsi"
-    come "Registrazione <data>" (origine "Registrata col GPS"), quote sostituite dal modello del terreno; ✕ per scartare.
+  - **Registra**: tempo, km, salita e discesa in tempo reale (dal barometro nell'app, dalla quota GPS nella webapp); linea blu sulla mappa; Pausa/Riprendi; **Salva** → in "I miei percorsi"
+    come "Registrazione <data>" (origine "Registrata col GPS") con il **tempo reale** (pause escluse, "⏱" nella libreria e
+    nel pannello). Quote salvate: nell'app quelle del **barometro** tarate sul modello del terreno; senza barometro il
+    modello del terreno **lisciato su 150 m**. 🗑 per scartare.
+    **Ripresa automatica**: in pausa (manuale, GPS acceso) se ti allontani più di 50 m per 2 posizioni riparte e avvisa.
+    **Pausa per velocità**: oltre **35 km/h** di media sull'ultimo minuto (probabilmente in auto) va in pausa, toglie il
+    tratto veloce e avvisa; da questa pausa non riparte da sola (in discesa con gli sci può scattare: si riprende a mano).
+    I controlli usano l'istante di ogni posizione: funzionano anche sulle posizioni arrivate in blocco dopo lo schermo
+    spento, ma l'avviso arriva quando la WebView si risveglia.
     Se l'app/pagina si chiude, la registrazione ricompare **in pausa**.
     Durante la registrazione le **tappe sono bloccate** (niente aggiunte/modifiche: mappa, ricerca, trascinamenti, riordino).
   - **📏 Misura verso un punto** (con GPS attivo, registrazione o navigazione): si accende col pulsante "📏 Misura";
@@ -196,6 +205,14 @@ node scripts/build-sat.mjs data/sat-raw/sentieri_tratte.kml
 - **Microzone valanghe**: i file EAWS contengono zone "madri" e sottozone sovrapposte; teniamo solo quelle senza figlie (il bollettino usa le sottozone).
 - **Limite del bosco** del bollettino stimato a **2000 m** nei calcoli lungo il percorso (dichiarato nell'interfaccia).
 - **Pendenze dell'altimetria su tratti ≥ 100 m**: più corti seguirebbero il rumore del DEM.
+- **Quote del modello del terreno lisciate su 150 m** (tutti i percorsi senza quote proprie: pianificati, registrati senza
+  barometro, GPX senza quote). Confronto del 2026-12-16 col Garmin (barometrico) su 7,2 km di costa ripida: dislivello
+  dal modello grezzo +765 m, lisciato 100 m +505, **150 m +449**, Garmin +432. I GPX con quote proprie non si toccano.
+  I percorsi salvati prima restano coi numeri vecchi finché non si ricalcolano.
+- **Barometro per il dislivello nell'app** (come il Garmin): plugin nativo scritto da noi (nessuna dipendenza nuova);
+  letture ogni ~2,5 s consegnate a gruppi (≤30 s), conservate nel plugin anche a WebView congelata. La quota assoluta
+  viene dalla mediana della differenza col modello del terreno (offline: con la quota GPS). La quota GPS non si salva più:
+  troppo rumorosa (dislivello quasi doppio).
 - Percorsi con biforcazioni (Waymarked): "Usa come percorso" prende il ramo di andata.
 - **Registrazione GPS: mai leggere le posizioni da un signal/effect.** A schermo spento Android congela la WebView;
   alla riaccensione le posizioni raccolte dal servizio nativo arrivano tutte insieme e un signal ne conserva una sola
@@ -224,7 +241,14 @@ node scripts/build-sat.mjs data/sat-raw/sentieri_tratte.kml
 - Il permesso notifiche (Android 13+) ora viene chiesto all'avvio del GPS con `@capacitor/local-notifications`:
   senza, la notifica del servizio resta nascosta (la registrazione funziona lo stesso).
 - Da fermi la registrazione aggiunge pochi punti: filtro voluto (passo ≥ 5 m, precisione ≤ 35 m).
-- La salita in diretta usa la quota GPS (rumorosa, isteresi 8 m); quella salvata usa il modello del terreno.
+- Nella webapp la salita in diretta usa la quota GPS (rumorosa, isteresi 8 m); quella salvata il modello del terreno
+  lisciato: i due numeri possono differire. Nell'app entrambi vengono dal barometro.
+- La distanza del Garmin (8,15 km) include il tremolio da fermi (un'ora di soste): con lo stesso filtro del telefono
+  (passo ≥ 5 m) fa 7,52 km contro 7,22 del telefono.
+- Barometro: verificato sul Pixel durante una registrazione con schermo spento (75 s: letture tutte uniche, in ordine,
+  buco massimo 2 s). Nel plugin `call.getDouble("since")` ignorava i numeri interi (restituiva tutto il buffer → letture
+  doppie): si legge come `Number`. **La registrazione completa col barometro va provata camminando**. Ripresa automatica e pausa per velocità verificate nel browser con
+  GPS simulato. La pressione atmosferica che cambia col tempo sposta la quota (1 hPa ≈ 8 m in qualche ora), come sul Garmin.
 
 - La pressione prolungata vale solo sulla **linea del percorso** (inserisce una tappa intermedia), non sui sentieri:
   non è evidente per l'utente → valutare un suggerimento in interfaccia.
@@ -276,6 +300,7 @@ node scripts/build-sat.mjs data/sat-raw/sentieri_tratte.kml
 | 2026-10-29 | `024f8b3` | App rinominata da Crinalia a **VertiPlan**; repo pubblicato su github.com/teomobile/VertiPlan |
 | 2026-10-29 | `7b88148` | App Android con Capacitor 8.6 (JDK 21), provata su Pixel 8a; altimetria leggibile e livelli in griglia su telefono; pressione prolungata funzionante nella WebView |
 | 2026-10-30 | `003ceb0` | Handoff: webapp e app allineate nel limite del possibile; WMS della Provincia |
+| 2026-12-21 | (questo commit) | Confronto col Garmin: barometro nativo per il dislivello, quote del terreno lisciate su 150 m, tempo reale delle registrazioni, ripresa automatica dalla pausa, pausa sopra i 35 km/h con notifica |
 | 2026-11-23 | `96a26f4` | Telefono: pagina più larga dello schermo dopo il pannello livelli (colonna della griglia), zoom della pagina bloccato; pulsante "📏 Misura" attiva/disattiva; ↘ discesa nella registrazione |
 | 2026-11-16 | `4a6dacb` | Modalità semplificata (pulsanti grandi) e "📍 Posizione" con condivisione |
 | 2026-11-16 | `498f247` | "Torna alla macchina": parcheggio, ritorno sui sentieri / sulla traccia / in linea retta con navigazione |

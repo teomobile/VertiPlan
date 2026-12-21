@@ -124,6 +124,46 @@ export function buildTrack(coords: number[][]): TrackPoint[] {
   return points;
 }
 
+/**
+ * Quote lisciate con una media mobile su `windowM` metri di percorso (finestra centrata).
+ * Serve per le quote del modello del terreno (~30 m): sui pendii ripidi pochi metri di errore GPS laterale
+ * cambiano la quota di decine di metri e il dislivello raddoppia (confronto col Garmin del 2026-12-16:
+ * +765 m dal modello grezzo, +449 m lisciato su 150 m, +432 m il barometro del Garmin).
+ * Le coordinate senza quota restano senza.
+ */
+export function smoothElevations(coords: number[][], windowM = 150): number[][] {
+  const n = coords.length;
+  if (n < 3) return coords;
+  const cum = [0];
+  for (let i = 1; i < n; i++) {
+    cum.push(cum[i - 1] + haversineKm({ lon: coords[i - 1][0], lat: coords[i - 1][1] }, { lon: coords[i][0], lat: coords[i][1] }) * 1000);
+  }
+  const half = windowM / 2;
+  let a = 0;
+  let b = 0;
+  let sum = 0;
+  let count = 0;
+  const has = (c: number[]) => c.length > 2 && Number.isFinite(c[2]);
+  return coords.map((c, i) => {
+    while (b < n && cum[b] - cum[i] <= half) {
+      if (has(coords[b])) {
+        sum += coords[b][2];
+        count++;
+      }
+      b++;
+    }
+    while (cum[i] - cum[a] > half) {
+      if (has(coords[a])) {
+        sum -= coords[a][2];
+        count--;
+      }
+      a++;
+    }
+    if (!has(c) || count === 0) return c;
+    return [c[0], c[1], Math.round((sum / count) * 10) / 10, ...c.slice(3)];
+  });
+}
+
 /** Indice del primo punto con dist >= d (ricerca binaria). */
 function indexAtDistance(points: TrackPoint[], d: number): number {
   let lo = 0;

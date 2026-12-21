@@ -49,6 +49,8 @@ export class RouteStore {
   readonly notice = signal<string | null>(null);
   /** Id nella libreria del percorso aperto, se è salvato. */
   readonly savedId = signal<string | null>(null);
+  /** Tempo reale di una traccia registrata (minuti in movimento, pause escluse); null per le altre. */
+  readonly recordedMin = signal<number | null>(null);
   private origin: SavedOrigin = 'plan';
 
   readonly hover = signal<Hover | null>(null);
@@ -185,6 +187,7 @@ export class RouteStore {
     this.mode.set('plan');
     this.origin = 'plan';
     this.savedId.set(null);
+    this.recordedMin.set(null);
     this.name.set('Nuovo percorso');
     this.waypoints.set([]);
     this.track.set([]);
@@ -225,6 +228,7 @@ export class RouteStore {
       this.mode.set('track');
       this.origin = origin;
       this.savedId.set(null);
+      this.recordedMin.set(null);
       this.waypoints.set([]);
       this.name.set(name);
       this.setTrack(coords);
@@ -265,6 +269,7 @@ export class RouteStore {
         ascent: s.ascent,
         descent: s.descent,
         durationMin: s.durationMin,
+        recordedMin: isPlan ? undefined : (this.recordedMin() ?? existing?.recordedMin),
         coords: track.map((p) => [p.lon, p.lat, p.ele ?? NaN]),
         waypoints: isPlan ? this.waypoints() : undefined,
         profile: isPlan ? this.profile() : undefined,
@@ -284,6 +289,7 @@ export class RouteStore {
     this.notice.set(null);
     this.name.set(r.name);
     this.origin = r.origin;
+    this.recordedMin.set(r.recordedMin ?? null);
     if (r.waypoints?.length) {
       this.mode.set('plan');
       if (r.profile) this.profile.set(r.profile);
@@ -305,6 +311,7 @@ export class RouteStore {
   private ensurePlanMode(): void {
     if (this.mode() === 'plan') return;
     this.savedId.set(null);
+    this.recordedMin.set(null);
     this.origin = 'plan';
     this.mode.set('plan');
     this.name.set('Nuovo percorso');

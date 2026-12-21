@@ -222,3 +222,21 @@
     }
   }
 }
+
+// avvisi della registrazione: ripresa automatica, pausa per velocità
+.rec .notice {
+  margin-top: 6px;
+  font-size: 13px;
+
+  &.alert {
+    margin: 6px 0 0;
+  }
+
+  .close {
+    margin-left: auto;
+    border: 0;
+    background: none;
+    color: var(--text-muted);
+    cursor: pointer;
+  }
+}

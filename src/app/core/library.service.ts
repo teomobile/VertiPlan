@@ -19,7 +19,10 @@ export interface SavedSummary {
   distanceKm: number;
   ascent: number;
   descent: number;
+  /** Tempo stimato (DIN 33466) dalla distanza e dal dislivello. */
   durationMin: number;
+  /** Solo tracce registrate: tempo reale in movimento (pause escluse). */
+  recordedMin?: number;
 }
 
 export interface SavedRoute extends SavedSummary {

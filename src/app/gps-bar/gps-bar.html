@@ -123,13 +123,24 @@
       <span class="dot" [class.paused]="recorder.state() === 'paused'"></span>
       <span class="big">{{ clock(recorder.elapsedMs()) }}</span>
       <span>{{ km(recorder.stats().distanceKm) }}</span>
-      <span>↗ {{ recorder.stats().ascent.toFixed(0) }} m · ↘ {{ recorder.stats().descent.toFixed(0) }} m</span>
+      <span [title]="recorder.pressure().length ? 'Dislivello dal barometro' : 'Dislivello dalla quota GPS (indicativo)'">
+        ↗ {{ recorder.stats().ascent.toFixed(0) }} m · ↘ {{ recorder.stats().descent.toFixed(0) }} m
+      </span>
     </div>
+    @if (recorder.notice(); as msg) {
+      <div class="row notice" [class.alert]="recorder.pauseReason() === 'speed'">
+        <span>{{ msg }}</span>
+        <button type="button" class="close" (click)="recorder.notice.set(null)" title="Chiudi">✕</button>
+      </div>
+    }
     @if (recorder.state() === 'recording' && !location.background) {
       <div class="muted">Tieni lo schermo acceso: nel browser il GPS si ferma a schermo spento.</div>
     }
     @if (recorder.state() === 'paused' && recorder.points().length) {
-      <div class="muted">In pausa · {{ recorder.points().length }} punti registrati</div>
+      <div class="muted">
+        In pausa · {{ recorder.points().length }} punti registrati
+        @if (recorder.pauseReason() === 'manual' && location.active()) { · riparte da sola se ti sposti }
+      </div>
     }
   </div>
 }
