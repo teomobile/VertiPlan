@@ -1,9 +1,10 @@
 import { computed, effect, inject, Injectable, signal } from '@angular/core';
-import { baroAltitudeAt, BarometerService, PressureSample } from './barometer.service';
+import { BarometerService } from './barometer.service';
 import { ElevationService } from './elevation.service';
 import { buildTrack, computeStats, haversineKm } from './geo';
 import { GeoFix, LocationService } from './location.service';
 import { NotifyService } from './notify.service';
+import { baroAltitudeAt, median, PressureSample, smoothPressure } from './pressure';
 import { RouteStore } from './route-store';
 
 export type RecorderState = 'idle' | 'recording' | 'paused';
@@ -72,8 +73,9 @@ export class RecorderService {
   private movedCount = 0;
 
   /** Quote per la scheda in diretta: barometro se c'è, altrimenti quota GPS (rumorosa). */
+  private readonly smoothed = computed(() => smoothPressure(this.pressure()));
   readonly track = computed(() => {
-    const pressure = this.pressure();
+    const pressure = this.smoothed();
     const pts = this.points();
     if (pressure.length) return buildTrack(pts.map(([lon, lat, , t]) => [lon, lat, baroAltitudeAt(pressure, t)]));
     return buildTrack(pts.map(([lon, lat, ele]) => [lon, lat, ele]));
@@ -185,11 +187,12 @@ export class RecorderService {
   }
 
   /**
-   * Quote da salvare. Col barometro: le sue variazioni (precise come il Garmin), tarate sulla quota del
+   * Quote da salvare. Col barometro: le sue variazioni ripulite dagli sbalzi (`smoothPressure`), tarate sulla quota del
    * modello del terreno (mediana della differenza su tutta la traccia). Senza: nessuna quota, così
    * `loadTrack` usa il modello del terreno lisciato. La quota GPS non si usa: troppo rumorosa.
    */
-  private async finalCoords(pts: RecPoint[], pressure: PressureSample[]): Promise<number[][]> {
+  private async finalCoords(pts: RecPoint[], raw: PressureSample[]): Promise<number[][]> {
+    const pressure = smoothPressure(raw);
     const plain = pts.map(([lon, lat]) => [lon, lat]);
     if (!pressure.length) return plain;
     const baro = pts.map((p) => baroAltitudeAt(pressure, p[3]));
@@ -355,10 +358,4 @@ export class RecorderService {
       localStorage.removeItem(STORAGE_KEY);
     }
   }
-}
-
-function median(values: number[]): number {
-  if (!values.length) return NaN;
-  const s = [...values].sort((a, b) => a - b);
-  return s[s.length >> 1];
 }
